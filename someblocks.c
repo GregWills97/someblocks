@@ -6,6 +6,9 @@
 #include<fcntl.h>
 #include<errno.h>
 #include<signal.h>
+#include<stdbool.h>
+#include<sys/socket.h>
+#include<sys/un.h>
 #ifdef __OpenBSD__
 #define SIGPLUS			SIGUSR1+1
 #define SIGMINUS		SIGUSR1-1
@@ -149,6 +152,32 @@ void psomebar()
 	dprintf(somebarFd, "status %s\n", statusstr[0]);
 }
 
+void pdwlb()
+{
+	int dwlbSock = -1;
+	struct sockaddr_un sockaddr;
+
+	if (!getstatus(statusstr[0], statusstr[1]))//Only write out if text has changed.
+		return;
+
+	if ((dwlbSock = socket(AF_UNIX, SOCK_STREAM, 1)) == -1) {
+		perror("socket");
+		return;
+	}
+	snprintf(sockaddr.sun_path, sizeof(sockaddr.sun_path), "%s", somebarPath);
+	sockaddr.sun_family = AF_UNIX;
+
+	/* Try a couple times dwlb may not be ready */
+	for (int i = 0; i < 5; i++) {
+		if (connect(dwlbSock, (struct sockaddr *)&sockaddr, sizeof(struct sockaddr_un)) == -1) {
+			sleep(1);
+			continue;
+		}
+		break;
+	}
+	dprintf(dwlbSock, "all status %s", statusstr[0]);
+	close(dwlbSock);
+}
 
 void statusloop()
 {
@@ -192,12 +221,17 @@ void sigpipehandler()
 int main(int argc, char** argv)
 {
 	for (int i = 0; i < argc; i++) {//Handle command line arguments
-		if (!strcmp("-d",argv[i]))
+		if (!strcmp("-d",argv[i])) {
 			strncpy(delim, argv[++i], delimLen);
-		else if (!strcmp("-p",argv[i]))
+		} else if (!strcmp("-p",argv[i])) {
 			writestatus = pstdout;
-		else if (!strcmp("-s",argv[i]))
+		} else if (!strcmp("-b",argv[i])) {
+			writestatus = pdwlb;
+			strcpy(somebarPath, getenv("XDG_RUNTIME_DIR"));
+			strcat(somebarPath, "/dwlb/dwlb-0");
+		} else if (!strcmp("-s",argv[i])) {
 			strcpy(somebarPath, argv[++i]);
+		}
 	}
 
 	if (!strlen(somebarPath)) {

@@ -20,3 +20,5 @@ This is so you can edit your status bar commands and they will not get overwritt
 # patches
 Here are some patches to someblocks that add features that I either don't want to merge in, or that require a dwl/somebar patch to work.
 I do not maintain these but I will take pull requests to update them.
+# dwlb
+To run and output status to dwlb, use 'someblocks -b'
