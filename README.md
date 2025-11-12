@@ -1,6 +1,9 @@
 # someblocks
 Modular status bar for [somebar](https://git.sr.ht/~raphi/somebar) written in c.
 
+# THIS IS A FORK
+This is a fork, please find the upstream source [here](http://git.sr.ht/~raphi/someblocks)
+
 This is a fork of [dwmblocks](https://github.com/torrinfail/dwmblocks), modified
 to connect to somebar instead of dwm.
 
