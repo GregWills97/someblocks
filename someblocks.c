@@ -25,7 +25,7 @@ typedef struct {
 	char* icon;
 	char* command;
 	unsigned int interval;
-	unsigned int signal;
+	int signal;
 } Block;
 #ifndef __OpenBSD__
 void dummysighandler(int num);
@@ -34,8 +34,7 @@ void sighandler(int num);
 void getcmds(int time);
 void getsigcmds(unsigned int signal);
 void setupsignals();
-void sighandler(int signum);
-int getstatus(char *str, char *last);
+void sighandler(int signum); int getstatus(char *str, char *last);
 void statusloop();
 void termhandler(int signum);
 void pstdout();
@@ -108,8 +107,13 @@ void setupsignals()
 
 	sa.sa_handler = sighandler;
 	for (unsigned int i = 0; i < LENGTH(blocks); i++) {
-		if (blocks[i].signal > 0)
-			sigaction(SIGMINUS+blocks[i].signal, &sa, NULL);
+		if (blocks[i].signal > 0) {
+			if (SIGRTMIN + blocks[i].signal > SIGRTMAX) {
+				fprintf(stderr, "Invalid signal value: %d\n", blocks[i].signal);
+				continue;
+			}
+			sigaction(SIGRTMIN+blocks[i].signal, &sa, NULL);
+		}
 	}
 
 }
